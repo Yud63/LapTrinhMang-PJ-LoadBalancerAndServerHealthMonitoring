@@ -1,0 +1,38 @@
+# Build output
+bin/
+obj/
+build/
+dist/
+out/
+target/
+*.class
+*.exe
+*.dll
+*.pdb
+__pycache__/
+*.pyc
+node_modules/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Môi trường / bí mật
+.env
+*.pem
+*.key
+secrets.*
+config.local.json
+
+# Log và rác
+*.log
+logs/
+*.tmp
+Thumbs.db
+.DS_Store
+
+# Giữ lại config mẫu
+!config.sample.json
