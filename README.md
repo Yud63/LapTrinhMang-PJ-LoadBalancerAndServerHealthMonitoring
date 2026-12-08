@@ -40,15 +40,7 @@ Chi tiết: [Extra/docs/01-TONG-QUAN.md](Extra/docs/01-TONG-QUAN.md)
 
 | Thư mục | Nội dung |
 |---|---|
-| `Shared/` | Protocol, message, đọc config, logging dùng chung |
-| `LoadBalancer.Core/` | Lõi Load Balancer: nhận kết nối, thuật toán, health check |
-| `LoadBalancer.App/` | GUI quản trị Load Balancer |
-| `Backend/` | Backend server |
-| `Client.Core/` | Thư viện gửi request |
-| `Client.App/` | GUI client |
-| `StressTool/` | Công cụ stress test |
-| `Tests/` | Kiểm thử |
-| `config/` | File cấu hình mẫu |
+| `Code/` | Mã nguồn: Shared, LoadBalancer.Core, LoadBalancer.App, Backend, Client.Core, Client.App, StressTool, Tests, config |
 | `DOCX/` | Báo cáo |
 | `PPTX/` | Slide thuyết trình |
 | `Extra/` | Tài liệu nội bộ, bằng chứng test, ảnh, log, số liệu |
@@ -59,7 +51,7 @@ Chi tiết: [Extra/docs/01-TONG-QUAN.md](Extra/docs/01-TONG-QUAN.md)
 
 - Ngôn ngữ / phiên bản: …
 - Cài đặt: …
-- Cấu hình: sao chép `config/config.sample.json` thành `config.local.json` rồi sửa IP/port.
+- Cấu hình: sao chép các file `Code/config/*.sample.json` thành `*.local.json` (cùng thư mục) rồi sửa IP/port.
 - Chạy Backend: …
 - Chạy Load Balancer: …
 - Chạy Client / Stress tool: …
