@@ -4,12 +4,12 @@
 
 | Thành viên | Nhánh | Nhiệm vụ chính | Sản phẩm bàn giao |
 |---|---|---|---|
-| Leader | feature/shared-protocol | Kiến trúc, protocol, `Shared`, review PR, tích hợp, README | Đặc tả protocol, thư viện Shared, README |
-| TV2 | feature/lb-core | Nhận kết nối, xử lý đồng thời, forward, retry, xử lý lỗi | LB chạy end-to-end |
-| TV3 | feature/algo-health | RR, LC, health check, trạng thái UP/DOWN/DISABLED | Module thuật toán và health checker |
-| TV4 | feature/backend | Backend: ECHO/COMPUTE/DELAY/INFO, PING/PONG, log | Backend chạy nhiều instance |
-| TV5 | feature/gui | GUI quản trị LB, GUI client | 2 giao diện desktop |
-| TV6 | feature/stress-test | Stress tool, kịch bản test, số liệu, biểu đồ | CSV số liệu, biểu đồ |
+| Leader | feature/shared-protocol | Kiến trúc, đặc tả giao thức, `Shared/Protocol`, review PR, tích hợp, README | Đặc tả giao thức, FrameCodec và Message, README |
+| TV2 | feature/lb-core | Nhận kết nối, xử lý đồng thời, forward, thử lại, xử lý lỗi | Load Balancer chạy end-to-end |
+| TV3 | feature/algo-health | BackendPool, RR, LC, health check, trạng thái UP/DOWN/DISABLED, unit test | Module thuật toán, health checker, test |
+| TV4 | feature/backend | Backend (ECHO/COMPUTE/DELAY/INFO, PING/PONG), Client.Core, Client.App | Backend nhiều instance, client có GUI |
+| TV5 | feature/gui | GUI quản trị Load Balancer, slide, video demo | GUI quản trị, slide, video |
+| TV6 | feature/stress-test | Shared/Config, Shared/Logging, StressTool, kế hoạch test, số liệu, biểu đồ | Config và log dùng chung, CSV số liệu, biểu đồ |
 
 Báo cáo, slide và video chia theo phần mỗi người làm. Leader gom và hiệu đính.
 
