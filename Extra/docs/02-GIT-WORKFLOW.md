@@ -16,12 +16,12 @@ git config user.email "email-gắn-với-github@..."
 | Nhánh | Chủ | Phạm vi |
 |---|---|---|
 | `main` | Leader | Bản ổn định |
-| `feature/shared-protocol` | Leader | `Code/Shared`, `Code/config`, đặc tả protocol |
+| `feature/shared-protocol` | Leader | `Code/Shared/Protocol`, `Code/config`, đặc tả protocol |
 | `feature/lb-core` | TV2 | `Code/LoadBalancer.Core` (nhận kết nối, forward, retry) |
 | `feature/algo-health` | TV3 | `Code/LoadBalancer.Core` (thuật toán RR/LC, health check, máy trạng thái) |
-| `feature/backend` | TV4 | `Code/Backend` |
-| `feature/gui` | TV5 | `Code/LoadBalancer.App`, `Code/Client.App` |
-| `feature/stress-test` | TV6 | `Code/StressTool`, số liệu, biểu đồ |
+| `feature/backend` | TV4 | `Code/Backend`, `Code/Client.Core`, `Code/Client.App` |
+| `feature/gui` | TV5 | `Code/LoadBalancer.App` |
+| `feature/stress-test` | TV6 | `Code/StressTool`, `Code/Shared/Config`, `Code/Shared/Logging` |
 
 Việc nhỏ hơn thì tách tiếp từ nhánh của mình, đặt tên: `feature/<module>-<việc>`, `fix/<mô-tả>`, `docs/<mô-tả>`.
 
