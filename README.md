@@ -12,12 +12,12 @@ Project Name: Load Balancer And Server Health Monitoring
 
 | STT | Họ tên | MSSV | GitHub | Vai trò |
 |---|---|---|---|---|
-| 1 | Duy | | | Leader – kiến trúc, protocol, Shared |
+| 1 | Duy | | | Leader: kiến trúc, giao thức, Shared/Protocol, review, tích hợp |
 | 2 | | | | LB core |
 | 3 | | | | Thuật toán + health check |
-| 4 | | | | Backend server |
-| 5 | | | | GUI (quản trị LB + client) |
-| 6 | | | | Stress test + đo đạc |
+| 4 | | | | Backend, Client.Core, Client.App |
+| 5 | | | | GUI quản trị Load Balancer, slide, video |
+| 6 | | | | Stress test, Shared/Config, Shared/Logging, đo đạc |
 
 ## Mô tả
 
