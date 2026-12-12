@@ -25,7 +25,7 @@ node_modules/
 *.pem
 *.key
 secrets.*
-config.local.json
+*.local.json
 
 # Log và rác
 *.log
@@ -35,4 +35,4 @@ Thumbs.db
 .DS_Store
 
 # Giữ lại config mẫu
-!config.sample.json
+!*.sample.json
