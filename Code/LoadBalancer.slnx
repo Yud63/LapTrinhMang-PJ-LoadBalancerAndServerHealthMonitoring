@@ -1,0 +1,10 @@
+<Solution>
+  <Project Path="Backend/Backend.csproj" />
+  <Project Path="Client.App/Client.App.csproj" />
+  <Project Path="Client.Core/Client.Core.csproj" />
+  <Project Path="LoadBalancer.App/LoadBalancer.App.csproj" />
+  <Project Path="LoadBalancer.Core/LoadBalancer.Core.csproj" />
+  <Project Path="Shared/Shared.csproj" />
+  <Project Path="StressTool/StressTool.csproj" />
+  <Project Path="Tests/Tests.csproj" />
+</Solution>
