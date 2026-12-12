@@ -43,13 +43,13 @@ git push -u origin feature/<nhánh-của-mình>
 - Commit nhỏ, mỗi commit một thay đổi rõ ràng, câu lệnh mệnh lệnh, tiếng Anh hoặc tiếng Việt thống nhất.
 - Tốt: `Add health checker with 3-fail threshold`, `Fix socket leak when client disconnects`.
 - Không dùng: `update`, `fix`, `final`, `abc`.
-- Không commit: file build, log, password/secret, `config.local.json`.
+- Không commit: file build, log, password/secret, `*.local.json`.
 
 ## Quy tắc PR
 
 - Tiêu đề rõ ràng, mô tả: làm gì, test thế nào, ảnh hưởng phần nào.
 - PR nhỏ (dưới ~400 dòng) để review nhanh.
-- Cần ≥1 approve (leader) trước khi merge. Chọn "Squash and merge" hoặc "Merge commit" (thống nhất một kiểu).
+- Cần ≥1 approve (leader) trước khi merge. Chỉ dùng "Create a merge commit" để giữ commit của từng người.
 - Sau khi merge: tất cả `git pull` main và merge vào nhánh của mình.
 
 ## Tránh xung đột

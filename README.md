@@ -10,14 +10,14 @@ Project Name: Load Balancer And Server Health Monitoring
 
 ## Thành viên
 
-| STT | Họ tên | MSSV | GitHub | Vai trò |
-|---|---|---|---|---|
-| 1 | Lê Trần Đức Duy | 068206014792 | Yud63 | Leader: kiến trúc, giao thức, Shared/Protocol, review, tích hợp |
-| 2 | Đỗ Văn Hùng | 034206013113 | simla503 | LB core |
-| 3 | Trần Thị Kim Ngân | 056306006618 | tkimngan040 | Thuật toán + health check |
-| 4 | Phạm Trần Trà My | 070306004031 | trmyy08 | Backend, Client.Core, Client.App |
-| 5 | Trần Thị Ánh Loan | 075306014495 | loantran06-it | GUI quản trị Load Balancer, slide, video |
-| 6 | Trần Lê Thái Học | 075206025943 | TranHoc2k6 | Stress test, Shared/Config, Shared/Logging, đo đạc |
+| STT | Họ tên | GitHub | Vai trò |
+|---|---|---|---|
+| 1 | Lê Trần Đức Duy | Yud63 | Leader: kiến trúc, giao thức, Shared/Protocol, review, tích hợp |
+| 2 | Đỗ Văn Hùng | simla503 | LB core |
+| 3 | Trần Thị Kim Ngân | tkimngan040 | Thuật toán + health check |
+| 4 | Phạm Trần Trà My | trmyy08 | Backend, Client.Core, Client.App |
+| 5 | Trần Thị Ánh Loan | loantran06-it | GUI quản trị Load Balancer, slide, video |
+| 6 | Trần Lê Thái Học | TranHoc2k6 | Stress test, Shared/Config, Shared/Logging, đo đạc |
 
 ## Mô tả
 
@@ -49,7 +49,7 @@ Chi tiết: [Extra/docs/01-TONG-QUAN.md](Extra/docs/01-TONG-QUAN.md)
 
 > Cập nhật sau khi chốt ngôn ngữ.
 
-- Ngôn ngữ / phiên bản: …
+- Ngôn ngữ / phiên bản: C#, .NET 10 (net10.0), Visual Studio 2026
 - Cài đặt: …
 - Cấu hình: sao chép các file `Code/config/*.sample.json` thành `*.local.json` (cùng thư mục) rồi sửa IP/port.
 - Chạy Backend: …

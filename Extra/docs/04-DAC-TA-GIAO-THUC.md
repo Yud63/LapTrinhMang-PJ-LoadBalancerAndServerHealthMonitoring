@@ -1,6 +1,6 @@
-# 04 – Đặc tả giao thức v0.1
+# 04 – Đặc tả giao thức v1.0
 
-> Trạng thái: bản nháp v0.1 để cả nhóm góp ý. Sau khi cả nhóm đồng ý thì đóng băng. Mọi thay đổi sau đó mở một Issue gắn nhãn `contract-change`, cả nhóm đồng ý rồi mới sửa file này và code.
+> Trạng thái: v1.0, đã đóng băng. Mọi thay đổi sau đó mở một Issue gắn nhãn `contract-change`, cả nhóm đồng ý rồi mới sửa file này và code.
 
 ## 1. Nguyên tắc chung
 
@@ -63,7 +63,7 @@ Cả bốn `op` đều **idempotent** (chạy lại không đổi kết quả), 
 | `UNKNOWN_OP` | `op` không được hỗ trợ | LB, Backend |
 | `NO_BACKEND_AVAILABLE` | Không có Backend nào ở trạng thái UP | LB |
 | `BACKEND_ERROR` | Chọn được Backend nhưng lỗi kết nối hoặc đứt giữa chừng, đã thử lại một lần vẫn lỗi | LB |
-| `TIMEOUT` | Hết giờ chờ kết nối hoặc chờ đọc | LB, Client |
+| `TIMEOUT` | Hết giờ chờ đọc (LB chờ Backend, Client chờ LB), hoặc lần thử lại cuối cùng bị hết giờ | LB, Client |
 | `INTERNAL` | Lỗi không lường trước ở phía gửi | LB, Backend |
 
 Sau khi trả `ERROR`, bên gửi đóng kết nối (đã là kết nối một request nên không có gì phải giữ lại).
@@ -74,6 +74,8 @@ Sau khi trả `ERROR`, bên gửi đóng kết nối (đã là kết nối một
 |---|---|---|
 | `connectMs` | 2000 | Mọi lần mở kết nối |
 | `readMs` | 5000 | LB đọc trả lời từ Backend |
+| `lb.clientReadMs` | 5000 | LB đọc request từ Client |
+| `backend.readMs` | 5000 | Backend đọc request từ LB |
 | `healthCheck.timeoutMs` | 1000 | Chờ PONG |
 | `client.readTimeoutMs` | 15000 | Client chờ trả lời từ LB |
 
@@ -102,7 +104,7 @@ Backend DISABLED không được health check và không nhận request mới. C
 2. Chọn Backend UP theo thuật toán đang bật (Round Robin hoặc Least Connections). Không có Backend UP thì trả `NO_BACKEND_AVAILABLE`.
 3. Tăng số kết nối đang hoạt động của Backend đã chọn, mở kết nối, chuyển tiếp nguyên văn `REQUEST`.
 4. Nhận `RESPONSE` hoặc `ERROR` từ Backend. Nếu Backend trả `ERROR` (ví dụ `INVALID_REQUEST`) thì chuyển tiếp nguyên văn cho Client, **không** thử lại.
-5. Nếu lỗi connect hoặc kết nối đứt trước khi có trả lời thì thử lại **một lần** với Backend UP khác (loại Backend vừa lỗi). Vẫn lỗi thì trả `BACKEND_ERROR`.
+5. Nếu lỗi connect, kết nối đứt, hoặc quá `readMs` trước khi có trả lời thì thử lại **một lần** với Backend UP khác (loại Backend vừa lỗi). Vẫn lỗi thì trả `TIMEOUT` nếu lần cuối là quá giờ, ngược lại trả `BACKEND_ERROR`.
 6. Giảm số kết nối đang hoạt động (luôn thực hiện, kể cả khi lỗi), ghi log (mục 9), trả kết quả về Client rồi đóng kết nối.
 7. Mọi lỗi trong một kết nối chỉ ảnh hưởng kết nối đó. Load Balancer không dừng.
 
@@ -129,9 +131,3 @@ Các ví dụ viết dạng JSON thuần, trên đường truyền mỗi message
 {"type":"PING"}
 {"type":"PONG","backend":"B1","active":4}
 ```
-
-## 11. Việc cần cả nhóm chốt
-
-- Các ngưỡng mặc định (chu kỳ health check, `failThreshold`, `recoverThreshold`, các timeout) có hợp lý không.
-- Giới hạn `n` của `COMPUTE` (10 triệu) có chạy dưới 5 giây trên máy yếu nhất của nhóm không.
-- Số lần thử lại là 1 (như hiện tại) hay nhiều hơn.

@@ -1,0 +1,8 @@
+{
+  "clientId": "c01",
+  "lbHost": "127.0.0.1",
+  "lbPort": 5000,
+  "connectMs": 2000,
+  "readTimeoutMs": 15000,
+  "maxMessageBytes": 65536
+}
