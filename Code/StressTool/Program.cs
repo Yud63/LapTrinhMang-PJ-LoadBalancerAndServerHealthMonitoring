@@ -1,1 +1,94 @@
-﻿Console.WriteLine("Hello, World!");
+﻿using System.Diagnostics;
+using Shared.Config;
+using Shared.Logging;
+
+namespace StressTool;
+
+internal static class Program
+{
+    // Trả về 0 = thành công, khác 0 = có lỗi (để script/CI biết kết quả)
+    private static int Main(string[] args)
+    {
+        if (args.Length > 0 && (args[0] == "--help" || args[0] == "-h"))
+        {
+            PrintUsage();
+            return 0;
+        }
+
+        Logger? log = null;
+
+        try
+        {
+            // 1. Đọc tham số dòng lệnh và file cấu hình (đều được kiểm tra trước khi dùng)
+            StressOptions options = StressOptions.Parse(args);
+            StressConfig config = ConfigLoader.Load<StressConfig>("client");
+            config.Validate();
+
+            // 2. Tạo logger dùng chung (ghi màn hình + file logs/stress.log)
+            log = new Logger("STRESS", config.LogDir);
+            log.Info("start", ("algo", options.Algo), ("op", options.Op), ("value", options.OpValue),
+                     ("clients", options.Clients), ("requestsPerClient", options.RequestsPerClient),
+                     ("target", config.LbHost + ":" + config.LbPort));
+
+            // 3. Chạy stress test và đo tổng thời gian
+            StressRunner runner = new StressRunner(config, options, log);
+            Stopwatch total = Stopwatch.StartNew();
+            List<RequestResult> results = runner.Run();
+            total.Stop();
+
+            // 4. Đếm thành công / thất bại rồi ghi log tổng kết
+            int okCount = 0;
+            int failCount = 0;
+            foreach (RequestResult result in results)
+            {
+                if (result.Ok)
+                {
+                    okCount++;
+                }
+                else
+                {
+                    failCount++;
+                }
+            }
+
+            log.Info("finish", ("total", results.Count), ("ok", okCount), ("fail", failCount),
+                     ("totalMs", total.ElapsedMilliseconds));
+            return 0;
+        }
+        catch (ArgumentException ex)
+        {
+            Console.WriteLine("Loi tham so: " + ex.Message);
+            PrintUsage();
+            return 1;
+        }
+        catch (ConfigException ex)
+        {
+            Console.WriteLine("Loi cau hinh: " + ex.Message);
+            return 2;
+        }
+        catch (Exception ex)
+        {
+            // Lỗi không lường trước: vẫn ghi log rõ ràng thay vì sập im lặng
+            if (log != null)
+            {
+                log.Error("crash", ("reason", ex.Message));
+            }
+            else
+            {
+                Console.WriteLine("Loi khong mong doi: " + ex.Message);
+            }
+            return 3;
+        }
+    }
+
+    private static void PrintUsage()
+    {
+        Console.WriteLine("Cach dung: dotnet run -- [--algo RR|LC] [--op ECHO|COMPUTE|DELAY] [--value N]");
+        Console.WriteLine("                         [--clients N] [--requests N]");
+        Console.WriteLine("  --algo      nhan thuat toan ghi vao ket qua: ROUND_ROBIN (RR) hoac LEAST_CONNECTIONS (LC)");
+        Console.WriteLine("  --op        loai request (mac dinh ECHO)");
+        Console.WriteLine("  --value     COMPUTE: so n | DELAY: so ms (mac dinh 100)");
+        Console.WriteLine("  --clients   so client chay cung luc (mac dinh 10)");
+        Console.WriteLine("  --requests  so request moi client gui (mac dinh 10)");
+    }
+}
