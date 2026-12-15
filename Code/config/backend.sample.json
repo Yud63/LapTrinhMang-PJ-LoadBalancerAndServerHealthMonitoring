@@ -1,0 +1,7 @@
+{
+  "name": "B1",
+  "listenPort": 6001,
+  "maxMessageBytes": 65536,
+  "readMs": 5000,
+  "logDir": "logs"
+}
