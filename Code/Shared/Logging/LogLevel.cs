@@ -1,0 +1,9 @@
+namespace Shared.Logging;
+
+// Mức của một dòng log. Khi ghi ra file sẽ viết HOA: INFO | WARN | ERROR
+public enum LogLevel
+{
+    Info,   // sự kiện bình thường: khởi động, kết nối, request...
+    Warn,   // bất thường nhưng vẫn chạy tiếp: backend chậm, thử lại...
+    Error   // lỗi: không kết nối được, dữ liệu sai...
+}
