@@ -1,5 +1,8 @@
 using System.Diagnostics;
+using System.Net.Sockets;
+using Client.Core;
 using Shared.Logging;
+using Shared.Protocol;
 
 namespace StressTool;
 
@@ -54,16 +57,28 @@ public class StressRunner
         // Mã client theo 04.md mục 3: <mã client>-<số thứ tự 6 chữ số>, ví dụ s01-000001
         string clientCode = "s" + clientNumber.ToString("00");
 
+        // Mỗi client ảo dùng một LbClient riêng (của TV4, trong Client.Core).
+        // LbClient tự đánh số request theo ClientId nên id có dạng s01-000001, s01-000002...
+        ClientConfig clientConfig = new ClientConfig();
+        clientConfig.ClientId = clientCode;
+        clientConfig.LbHost = _config.LbHost;
+        clientConfig.LbPort = _config.LbPort;
+        clientConfig.ConnectMs = _config.ConnectMs;
+        clientConfig.ReadTimeoutMs = _config.ReadTimeoutMs;
+        clientConfig.MaxMessageBytes = _config.MaxMessageBytes;
+        LbClient client = new LbClient(clientConfig);
+
         for (int i = 1; i <= _options.RequestsPerClient; i++)
         {
             string id = clientCode + "-" + i.ToString("000000");
 
             RequestResult result;
-            Stopwatch watch = Stopwatch.StartNew();   // bấm đồng hồ
+            DateTimeOffset startTime = DateTimeOffset.Now;   // thời điểm bắt đầu gửi
+            Stopwatch watch = Stopwatch.StartNew();          // bấm đồng hồ
 
             try
             {
-                result = SendOneRequest(id);
+                result = SendOneRequest(client, id);
             }
             catch (Exception ex)
             {
@@ -72,11 +87,13 @@ public class StressRunner
                 result = new RequestResult();
                 result.Id = id;
                 result.Ok = false;
-                result.ErrorCode = "INTERNAL";
+                result.ErrorCode = ErrorCodes.Internal;
                 _log.Error("request_exception", ("id", id), ("reason", ex.Message));
             }
 
             watch.Stop();   // dừng đồng hồ
+            result.Time = startTime;
+            result.Op = _options.Op;
             result.LatencyMs = watch.ElapsedMilliseconds;
 
             lock (_resultsLock)
@@ -86,22 +103,75 @@ public class StressRunner
         }
     }
 
-    // Gửi MỘT request tới Load Balancer và đọc trả lời.
-    //
-    // TODO: viết sau khi leader đưa FrameCodec và Message lên main (Shared/Protocol).
-    // Các bước sẽ làm (theo 04.md v1.0):
-    //   1. Mở kết nối TCP tới _config.LbHost:_config.LbPort (timeout _config.ConnectMs).
-    //   2. Tạo REQUEST { id, op = _options.Op, payload } và gửi bằng FrameCodec (4 byte độ dài + JSON).
-    //   3. Đọc trả lời (timeout _config.ReadTimeoutMs): RESPONSE thì lấy "backend", ERROR thì lấy "code".
-    //   4. Đóng kết nối (dùng using để chắc chắn giải phóng socket).
-    //
-    // Hiện tại chưa có FrameCodec nên mỗi request được ghi nhận là thất bại NOT_IMPLEMENTED.
-    private RequestResult SendOneRequest(string id)
+    // Gửi MỘT request tới Load Balancer (qua LbClient) và đổi trả lời thành RequestResult.
+    private RequestResult SendOneRequest(LbClient client, string id)
     {
         RequestResult result = new RequestResult();
         result.Id = id;
-        result.Ok = false;
-        result.ErrorCode = "NOT_IMPLEMENTED";
+
+        try
+        {
+            object payload = MakePayload();
+
+            // SendAsync là hàm async (trả về Task). GetAwaiter().GetResult() nghĩa là
+            // "đứng chờ cho nó chạy xong rồi lấy kết quả" - hợp với luồng Thread của ta.
+            ProtocolMessage reply = client.SendAsync(_options.Op, payload).GetAwaiter().GetResult();
+
+            if (reply is ResponseMessage response)
+            {
+                // Thành công: lấy tên backend đã xử lý (B1, B2...) để thống kê phân bố tải
+                result.Ok = true;
+                result.Backend = response.Backend;
+            }
+            else if (reply is ErrorMessage error)
+            {
+                // LB hoặc Backend trả ERROR: lấy mã lỗi (NO_BACKEND_AVAILABLE, TIMEOUT...)
+                result.Ok = false;
+                result.ErrorCode = error.Code;
+            }
+            else
+            {
+                result.Ok = false;
+                result.ErrorCode = ErrorCodes.Internal;   // loại message không mong đợi
+            }
+        }
+        catch (TimeoutException)
+        {
+            result.Ok = false;
+            result.ErrorCode = ErrorCodes.Timeout;       // hết giờ mở kết nối
+        }
+        catch (SocketException)
+        {
+            result.Ok = false;
+            result.ErrorCode = "CONNECT_ERROR";          // không kết nối được tới LB
+        }
+        catch (IOException)
+        {
+            result.Ok = false;
+            result.ErrorCode = "CONNECT_ERROR";          // kết nối bị đứt giữa chừng
+        }
+        catch (ProtocolException ex)
+        {
+            result.Ok = false;
+            result.ErrorCode = ex.Code;                  // gói trả lời sai định dạng
+        }
+
         return result;
+    }
+
+    // Tạo payload (phần dữ liệu) theo loại request, đúng 04.md mục 4.
+    private object MakePayload()
+    {
+        if (_options.Op == Ops.Compute)
+        {
+            return new { n = _options.OpValue };
+        }
+
+        if (_options.Op == Ops.Delay)
+        {
+            return new { ms = _options.OpValue };
+        }
+
+        return new { text = "stress test" };   // ECHO
     }
 }
