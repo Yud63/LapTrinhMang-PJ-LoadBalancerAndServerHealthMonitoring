@@ -1,12 +1,21 @@
-\# LoadBalancer.Core - phần nhận kết nối và chuyển tiếp (TV2)
-
-
+# LoadBalancer.Core - phần nhận kết nối và chuyển tiếp (TV2)
 
 Luồng xử lý: nhận kết nối -> đọc gói -> kiểm tra -> chọn Backend
+-> chuyển tiếp -> nhận trả lời -> ghi log -> trả Client -> đóng.
 
-\-> chuyển tiếp -> nhận trả lời -> ghi log -> trả Client -> đóng.
+Phụ thuộc: Shared/Protocol (Leader), BackendPool và thuật toán (TV3), Config và Logging (TV6).
 
+## Interface cho GUI
 
+GUI dùng `ILoadBalancerControl` (file `ILoadBalancerControl.cs`):
 
-Phụ thuộc: Shared/Protocol (Leader), BackendPool (TV3), Config và Logging (TV6).
+| Thành viên | Dùng để |
+|---|---|
+| `GetBackends()` | Lấy tên, trạng thái, số kết nối, tổng request của từng backend |
+| `SetBackendEnabled(name, bool)` | Nút bật/tắt backend |
+| `SetAlgorithm(name)` / `Algorithm` | Chọn Round Robin hoặc Least Connections |
+| `BackendStateChanged` | Backend đổi trạng thái |
+| `RequestRouted` | Một request vừa xong (backend nào, bao lâu, kết quả) |
+| `LogWritten` | Từng dòng log để hiện trong khung log |
 
+Các event chạy trên luồng mạng, GUI phải chuyển sang luồng giao diện trước khi cập nhật màn hình.
