@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Shared.Config;
 using Shared.Logging;
 
@@ -28,7 +28,7 @@ internal static class Program
             log = new Logger("STRESS", config.LogDir);
             log.Info("start", ("algo", options.Algo), ("op", options.Op), ("value", options.OpValue),
                      ("clients", options.Clients), ("requestsPerClient", options.RequestsPerClient),
-                     ("target", config.LbHost + ":" + config.LbPort));
+                     ("tag", options.Tag), ("target", config.LbHost + ":" + config.LbPort));
 
             // 3. Chạy stress test và đo tổng thời gian
             StressRunner runner = new StressRunner(config, options, log);
@@ -36,23 +36,16 @@ internal static class Program
             List<RequestResult> results = runner.Run();
             total.Stop();
 
-            // 4. Đếm thành công / thất bại rồi ghi log tổng kết
-            int okCount = 0;
-            int failCount = 0;
-            foreach (RequestResult result in results)
-            {
-                if (result.Ok)
-                {
-                    okCount++;
-                }
-                else
-                {
-                    failCount++;
-                }
-            }
+            // 4. Tổng hợp số liệu: số request, thành công/lỗi, trung bình, p95, request mỗi giây
+            StressSummary summary = StressSummary.Calculate(results, total.ElapsedMilliseconds);
 
-            log.Info("finish", ("total", results.Count), ("ok", okCount), ("fail", failCount),
-                     ("totalMs", total.ElapsedMilliseconds));
+            // 5. Ghi từng request ra file CSV (dùng để vẽ biểu đồ và làm bằng chứng test)
+            string csvPath = ResultCsvWriter.Write(options.OutFolder, options.Algo, options.Tag, options.Op, results);
+
+            log.Info("summary", ("total", summary.Total), ("ok", summary.OkCount), ("fail", summary.FailCount),
+                     ("avgMs", Math.Round(summary.AvgMs, 1)), ("p95Ms", summary.P95Ms), ("maxMs", summary.MaxMs),
+                     ("rps", Math.Round(summary.RequestsPerSecond, 1)), ("backends", summary.BackendText()));
+            log.Info("finish", ("totalMs", total.ElapsedMilliseconds), ("csv", csvPath));
             return 0;
         }
         catch (ArgumentException ex)
@@ -84,11 +77,13 @@ internal static class Program
     private static void PrintUsage()
     {
         Console.WriteLine("Cach dung: dotnet run -- [--algo RR|LC] [--op ECHO|COMPUTE|DELAY] [--value N]");
-        Console.WriteLine("                         [--clients N] [--requests N]");
+        Console.WriteLine("                         [--clients N] [--requests N] [--tag TEN] [--out THUMUC]");
         Console.WriteLine("  --algo      nhan thuat toan ghi vao ket qua: ROUND_ROBIN (RR) hoac LEAST_CONNECTIONS (LC)");
         Console.WriteLine("  --op        loai request (mac dinh ECHO)");
         Console.WriteLine("  --value     COMPUTE: so n | DELAY: so ms (mac dinh 100)");
         Console.WriteLine("  --clients   so client chay cung luc (mac dinh 10)");
         Console.WriteLine("  --requests  so request moi client gui (mac dinh 10)");
+        Console.WriteLine("  --tag       ten kich ban, vi du tai-thap (mac dinh run)");
+        Console.WriteLine("  --out       thu muc ghi file CSV (mac dinh results)");
     }
 }
