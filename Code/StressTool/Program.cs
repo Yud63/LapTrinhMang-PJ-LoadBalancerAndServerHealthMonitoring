@@ -15,6 +15,12 @@ internal static class Program
             return 0;
         }
 
+        // Lệnh vẽ biểu đồ: dotnet run -- chart --in results --out results/chart.html
+        if (args.Length > 0 && args[0] == "chart")
+        {
+            return ChartCommand.Run(args);
+        }
+
         Logger? log = null;
 
         try
@@ -85,5 +91,6 @@ internal static class Program
         Console.WriteLine("  --requests  so request moi client gui (mac dinh 10)");
         Console.WriteLine("  --tag       ten kich ban, vi du tai-thap (mac dinh run)");
         Console.WriteLine("  --out       thu muc ghi file CSV (mac dinh results)");
+        Console.WriteLine("Ve bieu do tu cac file CSV: dotnet run -- chart [--in THUMUC_CSV] [--out FILE_HTML]");
     }
 }
