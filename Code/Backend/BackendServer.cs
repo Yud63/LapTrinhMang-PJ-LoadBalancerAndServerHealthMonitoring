@@ -2,13 +2,13 @@ using System.Net;
 using System.Net.Sockets;
 using Shared.Logging;
 using Shared.Protocol;
-
 namespace Backend;
 
 public sealed class BackendServer
 {
     private readonly BackendConfig _config;
     private readonly Logger _log;
+    private readonly BackendStats _stats = new();
 
     public BackendServer(BackendConfig config, Logger log)
     {
@@ -32,7 +32,6 @@ public sealed class BackendServer
         }
         catch (OperationCanceledException)
         {
-            // Ctrl+C
         }
         finally
         {
@@ -41,7 +40,7 @@ public sealed class BackendServer
         }
     }
 
-    // Mỗi kết nối xử lý đúng một request rồi đóng (04.md mục 1)
+    // Mỗi kết nối xử lý đúng một request rồi đóng 
     private async Task HandleClientAsync(TcpClient client)
     {
         using (client)
@@ -63,14 +62,11 @@ public sealed class BackendServer
                     reply = message switch
                     {
                         null => null,                       // bên kia đóng, không gửi gì
-                        RequestMessage request => RequestHandler.Handle(request, _config.Name),
-                        // Tuần 2: PingMessage => new PongMessage(...)
+                        RequestMessage request => Process(request),
+                        // PING của health check: trả PONG kèm số request đang xử lý
+                        PingMessage => new PongMessage(_config.Name, _stats.Active),
                         _ => new ErrorMessage(null, ErrorCodes.InvalidRequest, "type khong duoc ho tro")
                     };
-
-                    if (message is RequestMessage r)
-                        _log.Info("request", ("id", r.Id), ("op", r.Op),
-                                  ("status", reply is ErrorMessage e ? e.Code : "OK"));
                 }
                 catch (ProtocolException ex)
                 {
@@ -91,6 +87,23 @@ public sealed class BackendServer
             {
                 _log.Error("connection_error", ("reason", ex.Message));
             }
+        }
+    }
+
+    // Xử lý một REQUEST, đếm số request đang chạy để PONG báo đúng
+    private ProtocolMessage Process(RequestMessage request)
+    {
+        _stats.Begin();
+        try
+        {
+            var reply = RequestHandler.Handle(request, _config.Name);
+            _log.Info("request", ("id", request.Id), ("op", request.Op),
+                      ("status", reply is ErrorMessage e ? e.Code : "OK"));
+            return reply;
+        }
+        finally
+        {
+            _stats.End();
         }
     }
 }
