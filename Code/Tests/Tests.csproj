@@ -21,6 +21,7 @@
   <ItemGroup>
     <ProjectReference Include="..\LoadBalancer.Core\LoadBalancer.Core.csproj" />
     <ProjectReference Include="..\Shared\Shared.csproj" />
+    <ProjectReference Include="..\StressTool\StressTool.csproj" />
   </ItemGroup>
 
 </Project>
