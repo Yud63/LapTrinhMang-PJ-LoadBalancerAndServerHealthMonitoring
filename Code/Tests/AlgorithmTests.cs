@@ -1,4 +1,3 @@
-﻿
 using LoadBalancer.Core;
 using BackendNode = LoadBalancer.Core.Backend;
 
@@ -41,7 +40,7 @@ public class AlgorithmTests
     // ----------Thuật toán chia vòng Round Robin ----------
 
     [Fact]
-    public void RoundRobin_ChiaLanLuot()
+    public void RoundRobin_DistributesInTurn()
     {
         var pool = CreatePool(3);
         var algo = new RoundRobinAlgorithm();
@@ -59,7 +58,7 @@ public class AlgorithmTests
     [Theory]
     [InlineData(BackendState.Down)]
     [InlineData(BackendState.Disabled)]
-    public void RoundRobin_BoQuaServerKhongUp(BackendState state)
+    public void RoundRobin_SkipsServersThatAreNotUp(BackendState state)
     {
         var pool = CreatePool(3);
         SetState(pool.GetAll()[1], state);
@@ -77,7 +76,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void RoundRobin_KhongConServerUp_TraVeNull()
+    public void RoundRobin_NoServerUp_ReturnsNull()
     {
         var pool = CreatePool(2);
 
@@ -90,7 +89,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void RoundRobin_KhongChonLaiServerBiLoaiRa()
+    public void RoundRobin_DoesNotPickExcludedServer()
     {
         var pool = CreatePool(3);
         var failed = pool.GetAll()[0];
@@ -106,7 +105,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void RoundRobin_ChiConMotServerVaBiLoaiRa_TraVeNull()
+    public void RoundRobin_OnlyServerExcluded_ReturnsNull()
     {
         var pool = CreatePool(1);
 
@@ -118,7 +117,7 @@ public class AlgorithmTests
     // ----------Thuật toán kết nối ít nhất Least Connections  ----------
 
     [Fact]
-    public void LeastConnections_ChonServerItKetNoiNhat()
+    public void LeastConnections_PicksServerWithFewestConnections()
     {
         var pool = CreatePool(3);
         var all = pool.GetAll();
@@ -134,7 +133,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void LeastConnections_BoQuaServerKhongUp()
+    public void LeastConnections_SkipsServersThatAreNotUp()
     {
         var pool = CreatePool(3);
         var all = pool.GetAll();
@@ -152,7 +151,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void LeastConnections_HoaThiChonTheoThuTu()
+    public void LeastConnections_TieBreaksByListOrder()
     {
         var pool = CreatePool(3);
 
@@ -168,7 +167,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void LeastConnections_KhongChonLaiServerBiLoaiRa()
+    public void LeastConnections_DoesNotPickExcludedServer()
     {
         var pool = CreatePool(3);
         var all = pool.GetAll();
@@ -184,7 +183,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void LeastConnections_PoolRong_TraVeNull()
+    public void LeastConnections_EmptyPool_ReturnsNull()
     {
         Assert.Null(
             new LeastConnectionsAlgorithm().Select(new BackendPool())
@@ -194,7 +193,7 @@ public class AlgorithmTests
     // ----------Kiểm tra số lượng kết nối ----------
 
     [Fact]
-    public void ActiveConnections_TangGiamDung()
+    public void ActiveConnections_IncrementsAndDecrementsCorrectly()
     {
         var backend = new BackendNode("b1", "127.0.0.1", 9001);
 
@@ -207,9 +206,8 @@ public class AlgorithmTests
     }
 
     // ----------  Kiểm tra trạng thái UP / DOWN / DISABLED  ----------
-
     [Fact]
-    public void State_UpThanhDown_SauBaLanLoiLienTiep()
+    public void State_Up_BecomesDown_AfterThreeConsecutiveFailures()
     {
         var backend = new BackendNode("b1", "127.0.0.1", 9001);
 
@@ -222,7 +220,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void State_LoiKhongLienTiep_VanUp()
+    public void State_NonConsecutiveFailures_StayUp()
     {
         var backend = new BackendNode("b1", "127.0.0.1", 9001);
 
@@ -236,7 +234,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void State_DownThanhUp_SauHaiPongLienTiep()
+    public void State_Down_BecomesUp_AfterTwoConsecutivePongs()
     {
         var backend = new BackendNode("b1", "127.0.0.1", 9001);
 
@@ -250,7 +248,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void State_PongBiNgatQuang_VanDown()
+    public void State_InterruptedPongs_StayDown()
     {
         var backend = new BackendNode("b1", "127.0.0.1", 9001);
 
@@ -264,7 +262,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void State_Disabled_BoQuaHealthCheck()
+    public void State_Disabled_IgnoresHealthCheck()
     {
         var backend = new BackendNode("b1", "127.0.0.1", 9001);
 
@@ -277,7 +275,7 @@ public class AlgorithmTests
     }
 
     [Fact]
-    public void State_BatLaiTuDisabled_ThanhUp()
+    public void State_Enable_FromDisabled_BecomesUp()
     {
         var backend = new BackendNode("b1", "127.0.0.1", 9001);
 

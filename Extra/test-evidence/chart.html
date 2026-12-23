@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Kết quả stress test</title>
+<style>
+body { font-family: Arial, sans-serif; margin: 20px; }
+table { border-collapse: collapse; margin-bottom: 20px; }
+th, td { border: 1px solid #999; padding: 6px 12px; text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+svg { background: #fafafa; border: 1px solid #ddd; margin: 8px 8px 8px 0; }
+</style></head><body>
+<h1>Kết quả stress test</h1>
+<table>
+<tr><th>Lần chạy</th><th>Tổng</th><th>Thành công</th><th>Lỗi</th><th>Trung bình (ms)</th><th>p95 (ms)</th><th>Lớn nhất (ms)</th><th>Request/giây</th></tr>
+<tr><td>RR thu-backend</td><td>50</td><td>50</td><td>0</td><td>29.2</td><td>139</td><td>144</td><td>164.47</td></tr>
+</table>
+
+<h2>So sánh các lần chạy</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="270">
+<text x="10" y="24" font-size="15" font-weight="bold">Thời gian phản hồi trung b&#236;nh (ms)</text>
+<rect x="40" y="40" width="60" height="180" fill="#4a90d9" />
+<text x="70" y="35" font-size="12" text-anchor="middle">29.2</text>
+<text x="70" y="240" font-size="11" text-anchor="middle">RR thu-backend</text>
+</svg>
+
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="270">
+<text x="10" y="24" font-size="15" font-weight="bold">p95 (ms)</text>
+<rect x="40" y="40" width="60" height="180" fill="#4a90d9" />
+<text x="70" y="35" font-size="12" text-anchor="middle">139</text>
+<text x="70" y="240" font-size="11" text-anchor="middle">RR thu-backend</text>
+</svg>
+
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="270">
+<text x="10" y="24" font-size="15" font-weight="bold">Số request mỗi gi&#226;y</text>
+<rect x="40" y="40" width="60" height="180" fill="#4a90d9" />
+<text x="70" y="35" font-size="12" text-anchor="middle">164.47</text>
+<text x="70" y="240" font-size="11" text-anchor="middle">RR thu-backend</text>
+</svg>
+
+<h2>Phân bố request theo backend</h2>
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="270">
+<text x="10" y="24" font-size="15" font-weight="bold">Ph&#226;n bố backend - RR thu-backend</text>
+<rect x="40" y="40" width="60" height="180" fill="#4a90d9" />
+<text x="70" y="35" font-size="12" text-anchor="middle">50</text>
+<text x="70" y="240" font-size="11" text-anchor="middle">B1</text>
+</svg>
+
+</body></html>

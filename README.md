@@ -47,14 +47,62 @@ Chi tiết: [Extra/docs/01-TONG-QUAN.md](Extra/docs/01-TONG-QUAN.md)
 
 ## Môi trường và cách chạy
 
-> Cập nhật sau khi chốt ngôn ngữ.
+**Cần có:** Windows 10/11 và [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) (C#, net10.0). Visual Studio 2026 là tùy chọn, dùng để mở `Code/LoadBalancer.slnx`.
 
-- Ngôn ngữ / phiên bản: C#, .NET 10 (net10.0), Visual Studio 2026
-- Cài đặt: …
-- Cấu hình: sao chép các file `Code/config/*.sample.json` thành `*.local.json` (cùng thư mục) rồi sửa IP/port.
-- Chạy Backend: …
-- Chạy Load Balancer: …
-- Chạy Client / Stress tool: …
+### 1. Tải và build
+
+Mở PowerShell:
+
+```powershell
+git clone https://github.com/Yud63/LapTrinhMang-PJ-LoadBalancerAndServerHealthMonitoring.git
+cd LapTrinhMang-PJ-LoadBalancerAndServerHealthMonitoring\Code
+dotnet build LoadBalancer.slnx
+dotnet test LoadBalancer.slnx
+```
+
+Các lệnh bên dưới đều chạy trong thư mục `Code`. Khi lấy code mới, đóng các chương trình đang chạy rồi build lại, vì chương trình đang mở sẽ khóa file build.
+
+### 2. Cấu hình
+
+Chạy trên một máy thì dùng luôn cấu hình mẫu, không cần sửa gì. Muốn đổi IP, cổng hoặc thuật toán ban đầu thì sao chép `config/<tên>.sample.json` thành `config/<tên>.local.json` rồi sửa. Chương trình ưu tiên đọc file `*.local.json`; file này không được commit.
+
+| File | Dùng cho | Mặc định |
+|---|---|---|
+| `lb.sample.json` | Load Balancer | cổng 5000, Round Robin, backend B1–B3 ở cổng 6001–6003 |
+| `backend.sample.json` | Backend | B1, cổng 6001 |
+| `client.sample.json` | Client và StressTool | gửi tới `127.0.0.1:5000` |
+
+### 3. Chạy hệ thống
+
+Mỗi lệnh chạy trong một cửa sổ PowerShell riêng, theo thứ tự:
+
+```powershell
+# Backend: tham số là tên và cổng
+dotnet run --no-build --project Backend -- B1 6001
+dotnet run --no-build --project Backend -- B2 6002
+dotnet run --no-build --project Backend -- B3 6003
+
+# Load Balancer (có giao diện quản trị)
+dotnet run --no-build --project LoadBalancer.App
+
+# Client
+dotnet run --no-build --project Client.App
+```
+
+Sau vài giây, giao diện Load Balancer hiện `3/3 backend UP`. Nhấn `Ctrl+C` trong cửa sổ của một Backend để tắt nó; Load Balancer tự chuyển backend đó sang DOWN, và về UP khi backend được chạy lại.
+
+### 4. Stress test
+
+```powershell
+dotnet run --no-build --project StressTool -- --algo RR --op ECHO --clients 5 --requests 10 --out "$env:TEMP\udm23"
+```
+
+`--algo` chỉ là nhãn ghi vào kết quả. Thuật toán thật chọn trên giao diện Load Balancer, nên hai bên phải khớp nhau. Các ca test: [Extra/docs/05-KE-HOACH-TEST.md](Extra/docs/05-KE-HOACH-TEST.md).
+
+### Lưu ý ở bản hiện tại
+
+- Backend mới xử lý `ECHO`; `COMPUTE`, `DELAY`, `INFO` đang làm.
+- Load Balancer mới nhận client trên cùng máy (`127.0.0.1`).
 
 ## Kiểm thử
 

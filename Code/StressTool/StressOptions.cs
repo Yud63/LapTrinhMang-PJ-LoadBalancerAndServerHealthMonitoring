@@ -3,7 +3,7 @@ using Shared.Protocol;
 namespace StressTool;
 
 // Các lựa chọn của MỘT lần chạy stress test, nhập từ dòng lệnh. Ví dụ:
-//   dotnet run -- --algo ROUND_ROBIN --op COMPUTE --value 20000 --clients 20 --requests 50
+//   dotnet run -- --algo RR --op DELAY --value 100 --clients 10 --requests 20 --tag tai-thap
 //
 // Lưu ý: StressTool KHÔNG đổi thuật toán của Load Balancer (việc đó làm trên GUI quản trị
 // hoặc trong lb.local.json). "--algo" chỉ là nhãn ghi vào kết quả để sau này so sánh hai thuật toán.
@@ -14,6 +14,8 @@ public class StressOptions
     public int OpValue = 100;                    // COMPUTE: số n | DELAY: số ms | ECHO: không dùng
     public int Clients = 10;                     // số client chạy cùng lúc
     public int RequestsPerClient = 10;           // mỗi client gửi bao nhiêu request
+    public string Tag = "run";                   // tên kịch bản: tai-thap, tai-cao, tat-backend...
+    public string OutFolder = "results";         // thư mục chứa file CSV kết quả
 
     // Đọc mảng args. Mỗi tham số đi theo cặp: "--tên giá-trị".
     public static StressOptions Parse(string[] args)
@@ -47,6 +49,12 @@ public class StressOptions
                     break;
                 case "--requests":
                     options.RequestsPerClient = ParseInt(key, value);
+                    break;
+                case "--tag":
+                    options.Tag = value;
+                    break;
+                case "--out":
+                    options.OutFolder = value;
                     break;
                 default:
                     throw new ArgumentException("Tham so khong biet: " + key);
@@ -88,6 +96,32 @@ public class StressOptions
         if (RequestsPerClient < 1 || RequestsPerClient > 100000)
         {
             throw new ArgumentException("--requests phai tu 1 den 100000");
+        }
+
+        CheckTag(Tag);
+
+        if (string.IsNullOrWhiteSpace(OutFolder))
+        {
+            throw new ArgumentException("--out khong duoc de trong");
+        }
+    }
+
+    // Tag được đưa vào tên file và file CSV (cột phân tách bằng dấu phẩy),
+    // nên chỉ cho phép chữ, số, dấu gạch ngang và gạch dưới.
+    private static void CheckTag(string tag)
+    {
+        if (tag.Length == 0)
+        {
+            throw new ArgumentException("--tag khong duoc de trong");
+        }
+
+        foreach (char c in tag)
+        {
+            bool ok = char.IsLetterOrDigit(c) || c == '-' || c == '_';
+            if (!ok)
+            {
+                throw new ArgumentException("--tag chi gom chu, so, dau - va _ (dang nhap: " + tag + ")");
+            }
         }
     }
 
