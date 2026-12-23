@@ -10,6 +10,8 @@ using Shared.Protocol;
 
 namespace Tests;
 
+using Backend = LoadBalancer.Core.Backend;
+
 public class HealthCheckerTests
 {
     private static readonly HealthCheckOptions Options = new()
