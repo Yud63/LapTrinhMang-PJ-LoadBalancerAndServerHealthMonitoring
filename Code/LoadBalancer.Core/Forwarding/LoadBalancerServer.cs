@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
+using LoadBalancer.Core.Health;
 using Shared.Logging;
 using Shared.Protocol;
 
@@ -9,7 +10,7 @@ namespace LoadBalancer.Core.Forwarding;
 
 // Server TCP của Load Balancer: nhận nhiều Client cùng lúc, chọn Backend theo thuật toán,
 // chuyển tiếp request, thử lại một lần khi Backend lỗi và ghi log.
-public sealed class LoadBalancerServer : ILoadBalancerControl
+public sealed class LoadBalancerServer : ILoadBalancerControl, IDisposable
 {
     private const string Component = "LB";
 
@@ -30,10 +31,14 @@ public sealed class LoadBalancerServer : ILoadBalancerControl
     private readonly object _selectLock = new();
     private readonly CancellationTokenSource _stop = new();
     private volatile AlgorithmEntry _current;
+    private readonly HealthChecker? _healthChecker;
     private TcpListener? _listener;
     private Task? _acceptLoop;
 
-    public LoadBalancerServer(LoadBalancerConfig config, Logger logger)
+    // pinger: cách gửi PING tới backend (mặc định là TCP thật, test có thể truyền bản giả).
+    // runHealthCheck = false: không chạy health check (dùng trong các test không cần PING).
+    public LoadBalancerServer(LoadBalancerConfig config, Logger logger,
+                              IBackendPinger? pinger = null, bool runHealthCheck = true)
     {
         _config = config;
         _logger = logger;
@@ -50,6 +55,13 @@ public sealed class LoadBalancerServer : ILoadBalancerControl
 
         foreach (var b in config.Backends)
             _pool.Add(new Backend(b.Name, b.Host, b.Port));
+
+        if (runHealthCheck)
+        {
+            pinger ??= new TcpBackendPinger(config.ConnectMs, config.HealthCheck.TimeoutMs, config.MaxMessageBytes);
+            _healthChecker = new HealthChecker(_pool, config.HealthCheck, pinger, logger);
+            _healthChecker.StateChanged += OnHealthStateChanged;
+        }
     }
 
     // Danh sách backend dùng chung. TV3 (health check) lấy từ đây để PING từng backend.
@@ -72,15 +84,20 @@ public sealed class LoadBalancerServer : ILoadBalancerControl
         _listener.Start();
         Log(LogLevel.Info, "start", ("port", Port), ("algo", Algorithm), ("backends", _pool.GetAll().Count));
         _acceptLoop = AcceptLoopAsync(_listener);
+        _healthChecker?.Start();
     }
 
     public async Task StopAsync()
     {
         _stop.Cancel();
-        if (_acceptLoop is not null) await _acceptLoop;
+        // ConfigureAwait(false): GUI có thể gọi Dispose trên luồng giao diện mà không bị treo.
+        if (_healthChecker is not null) await _healthChecker.StopAsync().ConfigureAwait(false);
+        if (_acceptLoop is not null) await _acceptLoop.ConfigureAwait(false);
         _listener?.Stop();
         Log(LogLevel.Info, "stop");
     }
+
+    public void Dispose() => StopAsync().GetAwaiter().GetResult();
 
     private async Task AcceptLoopAsync(TcpListener listener)
     {
@@ -134,26 +151,30 @@ public sealed class LoadBalancerServer : ILoadBalancerControl
         return true;
     }
 
-    // ---------- Báo kết quả cho máy trạng thái (health check và LB cùng dùng) ----------
+    // ---------- Đổi trạng thái backend ----------
 
-    // Gọi khi một lần kiểm tra/chuyển tiếp tới backend bị lỗi.
-    public void ReportBackendFailure(Backend backend, string reason)
+    // Chỉ lỗi KẾT NỐI khi chuyển tiếp mới tính là một lần lỗi (đặc tả mục 7), để phát hiện backend chết nhanh hơn.
+    // Kết quả PING/PONG do HealthChecker tự báo.
+    private void ReportBackendFailure(Backend backend, string reason)
     {
         if (backend.ReportFailure(_config.HealthCheck.FailThreshold))
             RaiseStateChanged(backend.Name, BackendState.Up, BackendState.Down, reason);
     }
 
-    // Gọi khi nhận PONG hợp lệ.
-    public void ReportBackendSuccess(Backend backend)
+    // HealthChecker đã tự ghi log vào file; ở đây chỉ báo GUI (sự kiện và khung log).
+    private void OnHealthStateChanged(Backend backend, BackendState oldState, BackendState newState)
     {
-        if (backend.ReportSuccess(_config.HealthCheck.RecoverThreshold))
-            RaiseStateChanged(backend.Name, BackendState.Down, BackendState.Up, "pong");
+        Log(LogLevel.Info, "backend_state", writeFile: false, ("backend", backend.Name),
+            ("from", oldState.ToString().ToUpperInvariant()), ("to", newState.ToString().ToUpperInvariant()));
+        Raise(BackendStateChanged, new BackendStateChangedEventArgs(
+            DateTimeOffset.Now, backend.Name, oldState, newState, "health_check"));
     }
 
     private void RaiseStateChanged(string name, BackendState oldState, BackendState newState, string reason)
     {
         Log(newState == BackendState.Down ? LogLevel.Warn : LogLevel.Info, "backend_state",
-            ("backend", name), ("from", oldState), ("to", newState), ("reason", reason));
+            ("backend", name), ("from", oldState.ToString().ToUpperInvariant()),
+            ("to", newState.ToString().ToUpperInvariant()), ("reason", reason));
         Raise(BackendStateChanged, new BackendStateChangedEventArgs(DateTimeOffset.Now, name, oldState, newState, reason));
     }
 
@@ -362,9 +383,12 @@ public sealed class LoadBalancerServer : ILoadBalancerControl
             result.Algorithm, result.Backend, result.ElapsedMs, totalMs, result.Status));
     }
 
-    private void Log(LogLevel level, string eventName, params (string Key, object? Value)[] fields)
+    private void Log(LogLevel level, string eventName, params (string Key, object? Value)[] fields) =>
+        Log(level, eventName, true, fields);
+
+    private void Log(LogLevel level, string eventName, bool writeFile, params (string Key, object? Value)[] fields)
     {
-        _logger.Write(level, eventName, fields);
+        if (writeFile) _logger.Write(level, eventName, fields);
 
         if (LogWritten is not null)
         {

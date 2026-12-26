@@ -1,10 +1,12 @@
 using System.Buffers.Binary;
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using LoadBalancer.Core;
 using LoadBalancer.Core.Forwarding;
+using LoadBalancer.Core.Health;
 using Shared.Logging;
 
 namespace Tests;
@@ -246,29 +248,140 @@ public class LoadBalancerForwardTests
         Assert.Equal(BackendState.Up, states[1].NewState);
         Assert.Equal("B1", routed[0].Backend);
         Assert.Equal("OK", routed[0].Status);
-        Assert.True(lines.Any(l => l.Contains("| INFO | LB | request id=c01-000001 op=ECHO algo=ROUND_ROBIN backend=B1")));
-        Assert.True(lines.Any(l => l.Contains("admin action=disable backend=B1")));
-        Assert.True(lines.Any(l => l.Contains("elapsedMs=") && l.Contains("backendMs=") && l.Contains("status=OK")));
+        Assert.Contains(lines, l => l.Contains("| INFO | LB | request id=c01-000001 op=ECHO algo=ROUND_ROBIN backend=B1"));
+        Assert.Contains(lines, l => l.Contains("admin action=disable backend=B1"));
+        Assert.Contains(lines, l => l.Contains("elapsedMs=") && l.Contains("backendMs=") && l.Contains("status=OK"));
+    }
+
+    // ---------- Chia tải, thử lại, hết backend (task tuần 3) ----------
+
+    [Fact]
+    public async Task RoundRobin_gives_each_backend_an_equal_share_under_concurrency()
+    {
+        using var b1 = new FakeBackend(r => Task.FromResult<string?>(Ok("B1", r)));
+        using var b2 = new FakeBackend(r => Task.FromResult<string?>(Ok("B2", r)));
+        using var b3 = new FakeBackend(r => Task.FromResult<string?>(Ok("B3", r)));
+        var lb = StartLb(b1.Port, b2.Port, b3.Port);
+
+        // 30 request đến cùng lúc: việc chọn backend nằm trong một khóa nên vẫn chia đều 10 - 10 - 10.
+        var replies = await Task.WhenAll(Enumerable.Range(1, 30).Select(i => SendAsync(lb.Port, Echo($"c01-{i:D6}"))));
+        await lb.StopAsync();
+
+        Assert.All(replies, r => Assert.Equal("RESPONSE", Field(r, "type")));
+        Assert.Equal(10, b1.Received);
+        Assert.Equal(10, b2.Received);
+        Assert.Equal(10, b3.Received);
+    }
+
+    [Fact]
+    public async Task Broken_reply_is_retried_but_does_not_mark_backend_DOWN()
+    {
+        // B1 nhận request rồi đóng kết nối không trả lời. Đặc tả mục 7: chỉ lỗi connect mới tính là lỗi sức khỏe.
+        using var b1 = new FakeBackend(_ => Task.FromResult<string?>(null));
+        using var b2 = new FakeBackend(r => Task.FromResult<string?>(Ok("B2", r)));
+        var lb = StartLb(b1.Port, b2.Port);
+
+        for (int i = 1; i <= 5; i++)
+            Assert.Equal("B2", Field(await SendAsync(lb.Port, Echo($"c01-00000{i}")), "backend"));
+        await lb.StopAsync();
+
+        Assert.True(b1.Received >= 1);
+        Assert.Equal(BackendState.Up, lb.GetBackends().First(b => b.Name == "B1").State);
+    }
+
+    [Fact]
+    public async Task When_every_backend_is_dead_requests_fail_then_NO_BACKEND_AVAILABLE()
+    {
+        var lb = StartLb(ClosedPort(), ClosedPort());
+
+        for (int i = 1; i <= 3; i++)   // mỗi request làm mỗi backend lỗi connect 1 lần, đủ 3 lần thì cả hai DOWN
+            Assert.Equal("BACKEND_ERROR", Field(await SendAsync(lb.Port, Echo($"c01-00000{i}")), "code"));
+
+        Assert.Equal("NO_BACKEND_AVAILABLE", Field(await SendAsync(lb.Port, Echo("c01-000004")), "code"));
+        await lb.StopAsync();
+
+        Assert.All(lb.GetBackends(), b => Assert.Equal(BackendState.Down, b.State));
+    }
+
+    [Fact]
+    public async Task HealthChecker_marks_DOWN_then_UP_and_tells_the_GUI()
+    {
+        var pinger = new FakePinger();
+        var config = BuildConfig(ClosedPort(), ClosedPort());
+        config.HealthCheck = new HealthCheckOptions { IntervalMs = 40, TimeoutMs = 40, FailThreshold = 3, RecoverThreshold = 2 };
+        pinger.Alive["B1"] = false;
+        pinger.Alive["B2"] = true;
+
+        var states = new List<BackendStateChangedEventArgs>();
+        var lines = new List<string>();
+        var lb = new LoadBalancerServer(config, new Logger("LB", null, writeConsole: false), pinger);
+        lb.BackendStateChanged += e => { lock (states) states.Add(e); };
+        lb.LogWritten += l => { lock (lines) lines.Add(l); };
+        lb.Start();
+
+        await WaitUntil(() => lb.GetBackends().First(b => b.Name == "B1").State == BackendState.Down);
+        Assert.Equal(BackendState.Up, lb.GetBackends().First(b => b.Name == "B2").State);
+
+        pinger.Alive["B1"] = true;   // backend sống lại
+        await WaitUntil(() => lb.GetBackends().First(b => b.Name == "B1").State == BackendState.Up);
+        await lb.StopAsync();
+
+        lock (states)
+        {
+            Assert.Equal(BackendState.Down, states[0].NewState);
+            Assert.Equal("health_check", states[0].Reason);
+            Assert.Equal(BackendState.Up, states[1].NewState);
+        }
+        Assert.Contains(lines, l => l.Contains("backend_state backend=B1 from=UP to=DOWN"));
+    }
+
+    [Fact]
+    public async Task Dispose_closes_the_port()
+    {
+        var lb = StartLb(ClosedPort());
+        int port = lb.Port;
+        lb.Dispose();
+
+        bool refused = false;
+        try
+        {
+            using var client = new TcpClient();
+            await client.ConnectAsync(IPAddress.Loopback, port);
+        }
+        catch (SocketException) { refused = true; }
+        Assert.True(refused);
     }
 
     // ---------- Công cụ dùng chung cho test ----------
 
+    private static LoadBalancerConfig BuildConfig(params int[] backendPorts) => new()
+    {
+        ListenPort = 0,
+        Algorithm = Algorithms.RoundRobin,
+        ConnectMs = 500,
+        ReadMs = 500,
+        ClientReadMs = 2000,
+        Backends = backendPorts
+            .Select((port, i) => new BackendEntry { Name = $"B{i + 1}", Host = "127.0.0.1", Port = port })
+            .ToList()
+    };
+
+    // Các test chuyển tiếp không chạy health check, để backend giả không bị PING làm nhiễu.
     private static LoadBalancerServer StartLb(params int[] backendPorts)
     {
-        var config = new LoadBalancerConfig
-        {
-            ListenPort = 0,
-            Algorithm = Algorithms.RoundRobin,
-            ConnectMs = 500,
-            ReadMs = 500,
-            ClientReadMs = 2000,
-            Backends = backendPorts
-                .Select((port, i) => new BackendEntry { Name = $"B{i + 1}", Host = "127.0.0.1", Port = port })
-                .ToList()
-        };
-        var lb = new LoadBalancerServer(config, new Logger("LB", null, writeConsole: false));
+        var lb = new LoadBalancerServer(BuildConfig(backendPorts), new Logger("LB", null, writeConsole: false),
+                                        runHealthCheck: false);
         lb.Start();
         return lb;
+    }
+
+    // Pinger giả: test bật/tắt "backend sống" bằng cách đổi giá trị trong Alive.
+    private sealed class FakePinger : IBackendPinger
+    {
+        public ConcurrentDictionary<string, bool> Alive { get; } = new();
+
+        public Task<bool> PingAsync(LoadBalancer.Core.Backend backend, CancellationToken cancellationToken) =>
+            Task.FromResult(Alive.GetValueOrDefault(backend.Name));
     }
 
     private static int ClosedPort()

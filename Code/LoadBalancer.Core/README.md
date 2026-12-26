@@ -19,3 +19,16 @@ GUI dùng `ILoadBalancerControl` (file `ILoadBalancerControl.cs`):
 | `LogWritten` | Từng dòng log để hiện trong khung log |
 
 Các event chạy trên luồng mạng, GUI phải chuyển sang luồng giao diện trước khi cập nhật màn hình.
+
+## Cách khởi tạo Load Balancer (GUI hoặc chương trình chạy LB)
+
+```csharp
+var config = ConfigLoader.Load<LoadBalancerConfig>("lb");
+config.Validate();
+var logger = new Logger("LB", config.LogDir, writeConsole: false);
+using var server = new LoadBalancerServer(config, logger);   // tự chạy HealthChecker
+server.Start();   // nghe mọi địa chỉ, máy khác trong LAN kết nối được
+```
+
+`LoadBalancerServer` cài đặt `ILoadBalancerControl`, GUI truyền thẳng vào form thay cho `CoreAdapter`.
+Gọi `Dispose()` (hoặc `StopAsync()`) khi đóng ứng dụng.
