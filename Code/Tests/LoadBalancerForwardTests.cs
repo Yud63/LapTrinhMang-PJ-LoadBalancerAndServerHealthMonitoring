@@ -248,9 +248,9 @@ public class LoadBalancerForwardTests
         Assert.Equal(BackendState.Up, states[1].NewState);
         Assert.Equal("B1", routed[0].Backend);
         Assert.Equal("OK", routed[0].Status);
-        Assert.True(lines.Any(l => l.Contains("| INFO | LB | request id=c01-000001 op=ECHO algo=ROUND_ROBIN backend=B1")));
-        Assert.True(lines.Any(l => l.Contains("admin action=disable backend=B1")));
-        Assert.True(lines.Any(l => l.Contains("elapsedMs=") && l.Contains("backendMs=") && l.Contains("status=OK")));
+        Assert.Contains(lines, l => l.Contains("| INFO | LB | request id=c01-000001 op=ECHO algo=ROUND_ROBIN backend=B1"));
+        Assert.Contains(lines, l => l.Contains("admin action=disable backend=B1"));
+        Assert.Contains(lines, l => l.Contains("elapsedMs=") && l.Contains("backendMs=") && l.Contains("status=OK"));
     }
 
     // ---------- Chia tải, thử lại, hết backend (task tuần 3) ----------
@@ -332,7 +332,7 @@ public class LoadBalancerForwardTests
             Assert.Equal("health_check", states[0].Reason);
             Assert.Equal(BackendState.Up, states[1].NewState);
         }
-        Assert.True(lines.Any(l => l.Contains("backend_state backend=B1 from=UP to=DOWN")));
+        Assert.Contains(lines, l => l.Contains("backend_state backend=B1 from=UP to=DOWN"));
     }
 
     [Fact]
