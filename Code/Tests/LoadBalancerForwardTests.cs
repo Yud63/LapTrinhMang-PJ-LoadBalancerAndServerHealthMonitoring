@@ -380,7 +380,7 @@ public class LoadBalancerForwardTests
     {
         public ConcurrentDictionary<string, bool> Alive { get; } = new();
 
-        public Task<bool> PingAsync(Backend backend, CancellationToken cancellationToken) =>
+        public Task<bool> PingAsync(LoadBalancer.Core.Backend backend, CancellationToken cancellationToken) =>
             Task.FromResult(Alive.GetValueOrDefault(backend.Name));
     }
 
