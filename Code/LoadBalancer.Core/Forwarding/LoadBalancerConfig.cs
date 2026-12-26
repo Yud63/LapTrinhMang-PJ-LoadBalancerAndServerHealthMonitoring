@@ -1,3 +1,4 @@
+using LoadBalancer.Core.Health;
 using Shared.Config;
 using Shared.Protocol;
 
@@ -15,7 +16,10 @@ public sealed class LoadBalancerConfig
     public int ReadMs { get; set; } = 5000;          // chờ backend trả lời
     public int ClientReadMs { get; set; } = 5000;    // chờ client gửi request
     public List<BackendEntry> Backends { get; set; } = new();
-    public HealthCheckConfig HealthCheck { get; set; } = new();
+    public HealthCheckOptions HealthCheck { get; set; } = new()
+    {
+        IntervalMs = 2000, TimeoutMs = 1000, FailThreshold = 3, RecoverThreshold = 2
+    };
     public string LogDir { get; set; } = "logs";
 
     public void Validate()
@@ -25,8 +29,7 @@ public sealed class LoadBalancerConfig
         ConfigCheck.RequirePositive("connectMs", ConnectMs);
         ConfigCheck.RequirePositive("readMs", ReadMs);
         ConfigCheck.RequirePositive("clientReadMs", ClientReadMs);
-        ConfigCheck.RequirePositive("healthCheck.failThreshold", HealthCheck.FailThreshold);
-        ConfigCheck.RequirePositive("healthCheck.recoverThreshold", HealthCheck.RecoverThreshold);
+        HealthCheck.Validate();
 
         if (Algorithm != Algorithms.RoundRobin && Algorithm != Algorithms.LeastConnections)
             throw new ConfigException("Cau hinh 'algorithm' chi nhan ROUND_ROBIN hoac LEAST_CONNECTIONS");
@@ -51,13 +54,4 @@ public sealed class BackendEntry
     public string Name { get; set; } = "";
     public string Host { get; set; } = "";
     public int Port { get; set; }
-}
-
-// Ngưỡng health check. LB dùng 2 ngưỡng để đổi trạng thái backend; TV3 dùng cả 4 giá trị.
-public sealed class HealthCheckConfig
-{
-    public int IntervalMs { get; set; } = 2000;
-    public int TimeoutMs { get; set; } = 1000;
-    public int FailThreshold { get; set; } = 3;
-    public int RecoverThreshold { get; set; } = 2;
 }
