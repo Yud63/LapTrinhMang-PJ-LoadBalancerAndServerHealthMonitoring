@@ -294,7 +294,7 @@ public class LoadBalancerForwardTests
 
     private static async Task<string?> Silent(string request)
     {
-        await Task.Delay(Timeout.Infinite);   // nhận request nhưng không bao giờ trả lời
+        await Task.Delay(10_000);   // im lặng lâu hơn ReadMs; không dùng Timeout.Infinite vì GC có thể đóng kết nối
         return null;
     }
 
