@@ -64,14 +64,15 @@ Thời gian trung bình, p95 và lớn nhất chỉ tính trên request thành c
 
 Bảng tổng hợp điền sau khi chạy:
 
-| Ca | Tổng | Thành công | Lỗi | Trung bình (ms) | p95 (ms) | Request/giây | Phân bố B1 / B2 / B3 |
-|---|---|---|---|---|---|---|---|
-| T1 | | | | | | | |
-| T2 | | | | | | | |
-| T3 | | | | | | | |
-| T4 | | | | | | | |
-| T5 | | | | | | | |
-| T6 | | | | | | | |
+Ca	Op	Tổng	Thành công	Lỗi	Trung bình (ms)	p95 (ms)	Request/giây	Phân bố B1 / B2 / B3
+T1 RR tải thấp	ECHO	500	500	0	169,9	348	57,0	167 / 167 / 166
+T2 RR tải cao	ECHO	5000	5000	0	430,1	798	114,8	1667 / 1666 / 1667
+T3 LC tải thấp	ECHO	500	500	0	128,8	296	76,2	184 / 161 / 155
+T4 LC tải cao	ECHO	5000	5000	0	388,2	690	127,5	1800 / 1660 / 1540
+T1 RR tải thấp	DELAY 100 ms	500	500	0	152,9	250	63,7	166 / 167 / 167
+T3 LC tải thấp	DELAY 100 ms	500	500	0	151,4	223	63,9	199 / 153 / 148
+T5 RR tắt B2	DELAY 100 ms	2000	2000	0	194,7	323	100,1	920 / 161 / 919
+T2, T4, T6 với DELAY		chưa chạy	
 
 ## 6. Tiêu chí đạt (kỳ vọng, đối chiếu với số liệu thật)
 
@@ -83,7 +84,12 @@ Bảng tổng hợp điền sau khi chạy:
 
 ## 7. Phụ thuộc và giới hạn hiện tại
 
-- Backend hiện mới xử lý `ECHO`; `COMPUTE`, `DELAY` do TV4 bổ sung. Khi chưa có, request `DELAY` sẽ nhận lỗi `UNKNOWN_OP`.
-- Chưa có chương trình chạy Load Balancer độc lập. Khi chưa có, kiểm tra công cụ bằng cách trỏ `lbPort` thẳng vào một Backend (ví dụ 6001) với `--op ECHO`.
-- Ca T5, T6 cần health check của TV3 đã nối vào Load Balancer.
-- Nếu các Backend có cấu hình giống nhau thì RR và LC có thể cho kết quả gần giống nhau; ghi nhận trung thực kết quả đo được.
+Cập nhật 24/12 (đã có Load Balancer chạy được):
+
+- **Load Balancer** chạy bằng `LoadBalancer.App` (cổng 5000), chọn Backend qua `BackendPool` bằng Round Robin hoặc Least Connections. Thuật toán đổi trên giao diện; StressTool không đổi thuật toán, `--algo` chỉ là nhãn nên phải khớp với LB đang chạy.
+- **Backend** đã xử lý đủ `ECHO`, `COMPUTE`, `DELAY`, `INFO`, nên dùng được `DELAY` làm tải kiểm soát.
+- **Health check** đã nối vào Load Balancer: tắt một Backend thì LB đánh dấu DOWN sau `failThreshold` lần kiểm tra lỗi, bật lại thì về UP. Vì vậy chạy được ca tắt B2 giữa chừng (T5, T6).
+- Mỗi kết nối chỉ gửi một request (đúng đặc tả), nên mỗi request của StressTool mở một kết nối mới tới Load Balancer.
+- Giới hạn: Load Balancer mới nhận client trên cùng máy (`127.0.0.1`); mọi ca đo trên 1 máy nên StressTool, Load Balancer và 3 Backend tranh nhau CPU. Số liệu để so sánh tương đối giữa hai thuật toán, không phải hiệu năng tuyệt đối.
+- Với `ECHO` mỗi request xử lý gần như tức thì nên RR và LC cho kết quả gần giống nhau; sự khác biệt (nếu có) chỉ thể hiện rõ ở các ca dùng `DELAY`.
+- Kết quả ghi trung thực theo số liệu đo được. Ca nào chưa chạy được thì ghi rõ lý do trong bảng mục 5.
