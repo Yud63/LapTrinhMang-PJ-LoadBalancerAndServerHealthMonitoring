@@ -79,7 +79,7 @@ public sealed class HealthChecker(
             ? backend.ReportSuccess(options.RecoverThreshold)
             : backend.ReportFailure(options.FailThreshold);
 
-        if (!ok)
+        if (!ok && before != "DOWN")
         {
             log.Warn("ping_failed", ("backend", backend.Name));
         }
