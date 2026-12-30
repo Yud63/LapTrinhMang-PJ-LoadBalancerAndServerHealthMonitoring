@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Client.Core;
 using Shared.Config;
 using Shared.Protocol;
@@ -9,9 +10,14 @@ public partial class Form1 : Form
     private readonly TextBox _input = new() { Left = 180, Top = 20, Width = 440, Text = "xin chao", MaxLength = 1024 };
     private readonly Button _send = new() { Left = 640, Top = 18, Width = 140, Height = 30, Text = "Gui" };
     private readonly ComboBox _op = new() { Left = 20, Top = 20, Width = 140, DropDownStyle = ComboBoxStyle.DropDownList };
+    private readonly Label _status = new()
+    {
+        Left = 20, Top = 55, Width = 760, Height = 24,
+        Text = "Backend: - | Thoi gian: - | Ma loi: -"
+    };
     private readonly TextBox _output = new()
     {
-        Left = 20, Top = 70, Width = 760, Height = 360,
+        Left = 20, Top = 85, Width = 760, Height = 345,
         Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical
     };
     private LbClient? _client;
@@ -33,13 +39,14 @@ public partial class Form1 : Form
             };
         };
         _op.SelectedIndex = 0;
-        Controls.AddRange(new Control[] { _op, _input, _send, _output });
+        Controls.AddRange(new Control[] { _op, _input, _send, _status, _output });
         _send.Click += async (_, _) => await SendAsync();
     }
 
     private async Task SendAsync()
     {
         _send.Enabled = false;
+        var watch = Stopwatch.StartNew();
         try
         {
             if (_client is null)
@@ -53,6 +60,8 @@ public partial class Form1 : Form
             var number = 0;
             if ((op == Ops.Compute || op == Ops.Delay) && !int.TryParse(_input.Text, out number))
             {
+                _status.Text = "Backend: - | Thoi gian: 0 ms | Ma loi: INVALID_INPUT";
+                _status.ForeColor = Color.Firebrick;
                 _output.AppendText("Nhap mot so nguyen" + Environment.NewLine);
                 return;
             }
@@ -64,17 +73,35 @@ public partial class Form1 : Form
                 Ops.Info => await _client.InfoAsync(),
                 _ => await _client.EchoAsync(_input.Text)
             };
-            var line = reply switch
+            watch.Stop();
+
+            switch (reply)
             {
-                ResponseMessage r => $"{r.Id} {op} OK tu {r.Backend}: {r.Result.GetRawText()} ({r.ElapsedMs} ms)",
-                ErrorMessage e => $"{e.Id} LOI {e.Code}: {e.Message}",
-                _ => "Tra loi khong dung loai: " + reply.Type
-            };
-            _output.AppendText(line + Environment.NewLine);
+                case ResponseMessage r:
+                    _status.Text = $"Backend: {r.Backend} | Thoi gian: {r.ElapsedMs} ms | Ma loi: Khong (OK)";
+                    _status.ForeColor = Color.DarkGreen;
+                    _output.AppendText($"{r.Id} {op} OK | Backend: {r.Backend} | {r.ElapsedMs} ms | {r.Result.GetRawText()}" + Environment.NewLine);
+                    break;
+
+                case ErrorMessage e:
+                    _status.Text = $"Backend: - | Thoi gian: {watch.ElapsedMilliseconds} ms | Ma loi: {e.Code}";
+                    _status.ForeColor = Color.Firebrick;
+                    _output.AppendText($"{e.Id} LOI | Ma loi: {e.Code} | {watch.ElapsedMilliseconds} ms | {e.Message}" + Environment.NewLine);
+                    break;
+
+                default:
+                    _status.Text = $"Backend: - | Thoi gian: {watch.ElapsedMilliseconds} ms | Ma loi: UNKNOWN_REPLY";
+                    _status.ForeColor = Color.Firebrick;
+                    _output.AppendText("Tra loi khong dung loai: " + reply.Type + Environment.NewLine);
+                    break;
+            }
         }
         catch (Exception ex)    // lỗi mạng hoặc config: hiện lên màn hình, không sập
         {
-            _output.AppendText("LOI: " + ex.Message + Environment.NewLine);
+            watch.Stop();
+            _status.Text = $"Backend: - | Thoi gian: {watch.ElapsedMilliseconds} ms | Ma loi: {ex.GetType().Name}";
+            _status.ForeColor = Color.Firebrick;
+            _output.AppendText($"LOI ({watch.ElapsedMilliseconds} ms): {ex.Message}" + Environment.NewLine);
         }
         finally
         {
