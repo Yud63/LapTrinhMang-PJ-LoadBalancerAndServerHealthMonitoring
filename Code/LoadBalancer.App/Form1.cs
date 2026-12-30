@@ -11,6 +11,7 @@ public partial class Form1 : Form
     private readonly Label summary = new Label();
     private readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
     private readonly Dashboard dashboard;
+    private int refreshPending;
 
     public Form1(ILoadBalancerControl control, string logDir, string mode)
     {
@@ -18,7 +19,8 @@ public partial class Form1 : Form
         dashboard = new Dashboard(control, logDir, mode);
         BuildInterface(mode);
 
-        // Nạp ngay lần đầu, sau đó làm mới màn hình mỗi nửa giây.
+        dashboard.Changed += ScheduleRefresh;
+        // Timer vẫn cần để hiện số kết nối khi request đang xử lý.
         RefreshDashboard();
         timer.Interval = 500;
         timer.Tick += Timer_Tick;
@@ -69,6 +71,34 @@ public partial class Form1 : Form
     }
 
     // 2. Đọc dữ liệu từ Dashboard để cập nhật giao diện
+    private void ScheduleRefresh()
+    {
+        // Sự kiện có thể đến trước khi form hiện hoặc trong lúc đóng.
+        if (!IsHandleCreated || Disposing || IsDisposed)
+            return;
+
+        // Nhiều sự kiện đến cùng lúc chỉ cần xếp một lần cập nhật.
+        if (Interlocked.Exchange(ref refreshPending, 1) != 0)
+            return;
+
+        try
+        {
+            BeginInvoke((Action)RefreshFromServer);
+        }
+        catch (InvalidOperationException) when (!IsHandleCreated || Disposing || IsDisposed)
+        {
+            // Cửa sổ vừa đóng sau khi kiểm tra ở trên.
+            Interlocked.Exchange(ref refreshPending, 0);
+        }
+    }
+
+    private void RefreshFromServer()
+    {
+        if (IsHandleCreated && !Disposing && !IsDisposed)
+            RefreshDashboard();
+        Interlocked.Exchange(ref refreshPending, 0);
+    }
+
     private void Timer_Tick(object? sender, EventArgs e)
     {
         RefreshDashboard();
@@ -274,6 +304,7 @@ public partial class Form1 : Form
 
     private void Form1_Disposed(object? sender, EventArgs e)
     {
+        dashboard.Changed -= ScheduleRefresh;
         timer.Dispose();
         dashboard.Dispose();
     }

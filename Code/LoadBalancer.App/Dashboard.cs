@@ -10,10 +10,15 @@ internal class Dashboard : IDisposable
     private readonly Logger logger;
     private readonly Queue<string> pendingLogs = new Queue<string>();
 
+    // Form nhận thông báo này để đọc lại dữ liệu trên luồng giao diện.
+    public event Action? Changed;
+
     public Dashboard(ILoadBalancerControl control, string logDir, string mode)
     {
         this.control = control;
         logger = new Logger("GUI", logDir, writeConsole: false);
+        control.BackendStateChanged += OnServerChanged;
+        control.RequestRouted += OnServerChanged;
         control.LogWritten += ReceiveLog;
         Log(LogLevel.Info, "start", ("mode", mode), ("algo", control.Algorithm));
     }
@@ -82,7 +87,13 @@ internal class Dashboard : IDisposable
         ReceiveLog(line);
     }
 
-    // Luồng mạng thêm log, Timer của Form lấy log. Khóa hàng đợi lúc đọc hoặc ghi.
+    // Bảng lấy trạng thái mới nhất từ GetBackends() cho cả hai loại sự kiện.
+    private void OnServerChanged(object _)
+    {
+        Changed?.Invoke();
+    }
+
+    // Chỉ báo cho Form sau khi đã nhả khóa hàng đợi.
     private void ReceiveLog(string line)
     {
         lock (pendingLogs)
@@ -92,6 +103,7 @@ internal class Dashboard : IDisposable
                 pendingLogs.Dequeue();
             pendingLogs.Enqueue(line);
         }
+        Changed?.Invoke();
     }
 
     public bool TryRead(out string line)
@@ -110,6 +122,8 @@ internal class Dashboard : IDisposable
 
     public void Dispose()
     {
+        control.BackendStateChanged -= OnServerChanged;
+        control.RequestRouted -= OnServerChanged;
         control.LogWritten -= ReceiveLog;
         Log(LogLevel.Info, "stop");
     }
