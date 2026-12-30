@@ -352,6 +352,50 @@ public class LoadBalancerForwardTests
         Assert.True(refused);
     }
 
+    [Fact]
+    public void Dispose_does_not_hang_when_started_on_a_GUI_like_thread()
+    {
+        // Mô phỏng luồng giao diện WinForms: có SynchronizationContext, chỉ chạy tiếp khi "bơm" message.
+        // Lỗi cũ: Start() trên luồng này làm các vòng lặp await quay lại đúng luồng này,
+        // còn Dispose() lại chờ chúng ngay trên luồng này, nên treo mãi.
+        bool finished = false;
+        var gui = new Thread(() =>
+        {
+            var context = new PumpContext();
+            SynchronizationContext.SetSynchronizationContext(context);
+
+            var config = BuildConfig(ClosedPort());
+            config.HealthCheck = new HealthCheckOptions { IntervalMs = 50, TimeoutMs = 1000, FailThreshold = 3, RecoverThreshold = 2 };
+            var pinger = new FakePinger();
+            var lb = new LoadBalancerServer(config, new Logger("LB", null, writeConsole: false), pinger);
+            lb.Start();
+            context.Pump(TimeSpan.FromMilliseconds(300));   // để health check chạy vài vòng như app thật
+            lb.Dispose();                                   // đóng cửa sổ: chặn luồng này, không bơm message
+            finished = true;
+        }) { IsBackground = true };
+
+        gui.Start();
+        Assert.True(gui.Join(TimeSpan.FromSeconds(5)), "Dispose() bị treo trên luồng giao diện");
+        Assert.True(finished);
+    }
+
+    // Giống luồng giao diện: Post() chỉ xếp hàng, Pump() mới chạy các việc đã xếp.
+    private sealed class PumpContext : SynchronizationContext
+    {
+        private readonly BlockingCollection<(SendOrPostCallback, object?)> _queue = new();
+
+        public override void Post(SendOrPostCallback d, object? state) => _queue.Add((d, state));
+
+        public void Pump(TimeSpan duration)
+        {
+            var end = DateTime.UtcNow + duration;
+            while (DateTime.UtcNow < end)
+            {
+                if (_queue.TryTake(out var item, 20)) item.Item1(item.Item2);
+            }
+        }
+    }
+
     // ---------- Công cụ dùng chung cho test ----------
 
     private static LoadBalancerConfig BuildConfig(params int[] backendPorts) => new()
