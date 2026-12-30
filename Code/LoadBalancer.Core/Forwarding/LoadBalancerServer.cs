@@ -83,21 +83,26 @@ public sealed class LoadBalancerServer : ILoadBalancerControl, IDisposable
         _listener = new TcpListener(IPAddress.Any, _config.ListenPort);
         _listener.Start();
         Log(LogLevel.Info, "start", ("port", Port), ("algo", Algorithm), ("backends", _pool.GetAll().Count));
-        _acceptLoop = AcceptLoopAsync(_listener);
-        _healthChecker?.Start();
+        // GUI gọi Start() trên luồng giao diện (có SynchronizationContext). Nếu để vòng lặp chạy thẳng
+        // ở đây thì mọi "await" sau đó sẽ quay lại luồng giao diện, và Dispose() (đang chờ trên chính
+        // luồng đó) sẽ bị treo. Task.Run cho vòng lặp chạy trên thread pool, không dính luồng giao diện.
+        TcpListener listener = _listener;
+        _acceptLoop = Task.Run(() => AcceptLoopAsync(listener));
+        if (_healthChecker is not null) Task.Run(() => _healthChecker.Start()).GetAwaiter().GetResult();
     }
 
     public async Task StopAsync()
     {
         _stop.Cancel();
-        // ConfigureAwait(false): GUI có thể gọi Dispose trên luồng giao diện mà không bị treo.
+        // ConfigureAwait(false): không quay lại luồng gọi sau mỗi await.
         if (_healthChecker is not null) await _healthChecker.StopAsync().ConfigureAwait(false);
         if (_acceptLoop is not null) await _acceptLoop.ConfigureAwait(false);
         _listener?.Stop();
         Log(LogLevel.Info, "stop");
     }
 
-    public void Dispose() => StopAsync().GetAwaiter().GetResult();
+    // Task.Run: StopAsync chạy trên thread pool nên không chờ luồng giao diện, đóng cửa sổ không bị treo.
+    public void Dispose() => Task.Run(StopAsync).GetAwaiter().GetResult();
 
     private async Task AcceptLoopAsync(TcpListener listener)
     {
