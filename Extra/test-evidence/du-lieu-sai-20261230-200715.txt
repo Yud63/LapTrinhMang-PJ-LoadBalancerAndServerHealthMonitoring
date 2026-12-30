@@ -1,0 +1,23 @@
+﻿Thời điểm: 2026-12-30T20:07:09+07:00
+Load Balancer: 127.0.0.1:5000
+
+ĐẠT | Request đúng, trước khi thử | mong đợi OK | nhận OK
+ĐẠT | Độ dài gói bằng 0 | mong đợi INVALID_FRAME | nhận INVALID_FRAME
+ĐẠT | Độ dài vượt maxMessageBytes | mong đợi INVALID_FRAME | nhận INVALID_FRAME
+ĐẠT | 4 byte đầu của gói HTTP ("GET ") | mong đợi INVALID_FRAME | nhận INVALID_FRAME
+ĐẠT | Khai 100 byte, gửi 10 byte rồi ngắt | mong đợi INVALID_FRAME | nhận INVALID_FRAME
+ĐẠT | Khai 100 byte rồi im lặng | mong đợi CLOSED | nhận CLOSED
+ĐẠT | Không phải JSON | mong đợi INVALID_JSON | nhận INVALID_JSON
+ĐẠT | Byte không phải UTF-8 | mong đợi INVALID_JSON | nhận INVALID_JSON
+ĐẠT | JSON là mảng, không phải object | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | Thiếu id | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | Type lạ | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | Thiếu payload | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | Op lạ (SORT) | mong đợi UNKNOWN_OP | nhận UNKNOWN_OP
+ĐẠT | ECHO text là số | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | ECHO text dài 1025 ký tự | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | COMPUTE n = 0 | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | DELAY ms = 3001 | mong đợi INVALID_REQUEST | nhận INVALID_REQUEST
+ĐẠT | Request đúng, sau khi thử | mong đợi OK | nhận OK
+
+Kết quả: 18/18 đạt
