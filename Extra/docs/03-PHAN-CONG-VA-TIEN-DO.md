@@ -15,16 +15,16 @@ Báo cáo, slide và video chia theo phần mỗi người làm. Leader gom và 
 
 ## Tiến độ (7-8 tuần)
 
-| Tuần | Mục tiêu | Mốc kiểm tra |
-|---|---|---|
-| 1 | Chốt ngôn ngữ, protocol, dựng repo, mọi người commit thử | Mỗi người ≥1 commit |
-| 2 | Shared, Backend, Client CLI | Client → Backend chạy được |
-| 3 | LB core + Round Robin, thử 2 máy | Demo end-to-end |
-| 4 | Least Connections, health check, retry | Kill backend, LB vẫn chạy |
-| 5 | GUI quản trị và GUI client | GUI chạy 1 máy và nhiều máy |
-| 6 | Stress test, đo 2 mức tải × 2 thuật toán, test lỗi | CSV số liệu |
-| 7 | Báo cáo, slide, thử demo đủ máy | Bản nháp báo cáo |
-| 8 | Video demo, sửa lỗi, rà checklist, chốt README | Nộp |
+| Tuần | Mục tiêu | Mốc kiểm tra | Tình trạng (23/12/2026) |
+|---|---|---|---|
+| 1 | Chốt ngôn ngữ, protocol, dựng repo, mọi người commit thử | Mỗi người ≥1 commit | Xong |
+| 2 | Shared, Backend, Client CLI | Client → Backend chạy được | Client → Backend chạy được với `ECHO`; còn `COMPUTE`, `DELAY`, `INFO` |
+| 3 | LB core + Round Robin, thử 2 máy | Demo end-to-end | Demo end-to-end trên một máy đạt, qua adapter tạm trong `LoadBalancer.App`; còn LB core chính thức và thử 2 máy |
+| 4 | Least Connections, health check, retry | Kill backend, LB vẫn chạy | Làm sớm: Least Connections, health check, retry chạy được; tắt B2 vẫn 50/50 request thành công (23/12) |
+| 5 | GUI quản trị và GUI client | GUI chạy 1 máy và nhiều máy | Làm sớm: GUI quản trị và GUI client chạy trên một máy; chưa thử nhiều máy |
+| 6 | Stress test, đo 2 mức tải × 2 thuật toán, test lỗi | CSV số liệu | Đã có StressTool và kế hoạch test; chưa đo các ca T1–T6 |
+| 7 | Báo cáo, slide, thử demo đủ máy | Bản nháp báo cáo | Chưa bắt đầu |
+| 8 | Video demo, sửa lỗi, rà checklist, chốt README | Nộp | Chưa bắt đầu |
 
 ## Theo dõi
 

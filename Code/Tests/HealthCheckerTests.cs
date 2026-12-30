@@ -10,6 +10,8 @@ using Shared.Protocol;
 
 namespace Tests;
 
+using Backend = LoadBalancer.Core.Backend;
+
 public class HealthCheckerTests
 {
     private static readonly HealthCheckOptions Options = new()
@@ -196,6 +198,30 @@ public class HealthCheckerTests
 
         await Task.Delay(200);
         Assert.Equal(afterStop, pinger.Pinged.Count);
+    }
+
+    [Fact]
+    public async Task PingFailed_IsNotLoggedAgain_OnceBackendIsDown()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "health-test-" + Guid.NewGuid());
+        try
+        {
+            var pool = CreatePool(1);
+            var pinger = new FakePinger { Reply = _ => false };
+            var checker = new HealthChecker(pool, Options, pinger, new Logger("LB", dir, writeConsole: false));
+
+            await Rounds(checker, 6);
+
+            string text = File.ReadAllText(Path.Combine(dir, "lb.log"));
+            Assert.Equal(3, text.Split("ping_failed").Length - 1);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, true);
+            }
+        }
     }
 
     // ---------- Người hỏi thăm thật (TCP) với backend giả ----------

@@ -13,6 +13,9 @@ public sealed class HealthChecker(
     private readonly CancellationTokenSource _stop = new();
     private Task? _loop;
 
+    // Báo cho LB biết backend vừa đổi trạng thái (để báo GUI). Tham số: backend, trạng thái cũ, trạng thái mới.
+    public event Action<Backend, BackendState, BackendState>? StateChanged;
+
     public void Start()
     {
         options.Validate();
@@ -55,7 +58,8 @@ public sealed class HealthChecker(
 
     private async Task CheckOneAsync(Backend backend, CancellationToken token)
     {
-        string before = backend.State.ToString().ToUpperInvariant();
+        BackendState previous = backend.State;
+        string before = previous.ToString().ToUpperInvariant();
 
         bool ok;
         try
@@ -75,7 +79,7 @@ public sealed class HealthChecker(
             ? backend.ReportSuccess(options.RecoverThreshold)
             : backend.ReportFailure(options.FailThreshold);
 
-        if (!ok)
+        if (!ok && before != "DOWN")
         {
             log.Warn("ping_failed", ("backend", backend.Name));
         }
@@ -86,6 +90,7 @@ public sealed class HealthChecker(
                 ("backend", backend.Name),
                 ("from", before),
                 ("to", backend.State.ToString().ToUpperInvariant()));
+            StateChanged?.Invoke(backend, previous, backend.State);
         }
     }
 }

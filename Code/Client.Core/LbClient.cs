@@ -15,6 +15,15 @@ public sealed class LbClient
     public Task<ProtocolMessage> EchoAsync(string text) =>
         SendAsync(Ops.Echo, new { text });
 
+    public Task<ProtocolMessage> ComputeAsync(int n) =>
+        SendAsync(Ops.Compute, new { n });
+
+    public Task<ProtocolMessage> DelayAsync(int ms) =>
+        SendAsync(Ops.Delay, new { ms });
+
+    public Task<ProtocolMessage> InfoAsync() =>
+        SendAsync(Ops.Info, new { });
+
     // Trả về ResponseMessage hoặc ErrorMessage.
     // Không kết nối được thì ném SocketException / IOException / TimeoutException.
     public async Task<ProtocolMessage> SendAsync(string op, object payload)
