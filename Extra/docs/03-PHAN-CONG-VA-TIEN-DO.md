@@ -15,14 +15,14 @@ Báo cáo, slide và video chia theo phần mỗi người làm. Leader gom và 
 
 ## Tiến độ (7-8 tuần)
 
-| Tuần | Mục tiêu | Mốc kiểm tra | Tình trạng (23/12/2026) |
+| Tuần | Mục tiêu | Mốc kiểm tra | Tình trạng (31/12/2026) |
 |---|---|---|---|
 | 1 | Chốt ngôn ngữ, protocol, dựng repo, mọi người commit thử | Mỗi người ≥1 commit | Xong |
-| 2 | Shared, Backend, Client CLI | Client → Backend chạy được | Client → Backend chạy được với `ECHO`; còn `COMPUTE`, `DELAY`, `INFO` |
-| 3 | LB core + Round Robin, thử 2 máy | Demo end-to-end | Demo end-to-end trên một máy đạt, qua adapter tạm trong `LoadBalancer.App`; còn LB core chính thức và thử 2 máy |
-| 4 | Least Connections, health check, retry | Kill backend, LB vẫn chạy | Làm sớm: Least Connections, health check, retry chạy được; tắt B2 vẫn 50/50 request thành công (23/12) |
-| 5 | GUI quản trị và GUI client | GUI chạy 1 máy và nhiều máy | Làm sớm: GUI quản trị và GUI client chạy trên một máy; chưa thử nhiều máy |
-| 6 | Stress test, đo 2 mức tải × 2 thuật toán, test lỗi | CSV số liệu | Đã có StressTool và kế hoạch test; chưa đo các ca T1–T6 |
+| 2 | Shared, Backend, Client CLI | Client → Backend chạy được | Xong, Backend xử lý đủ `ECHO`, `COMPUTE`, `DELAY`, `INFO` |
+| 3 | LB core + Round Robin, thử 2 máy | Demo end-to-end | LB core chính thức đã nối với GUI; còn thử 2 máy |
+| 4 | Least Connections, health check, retry | Kill backend, LB vẫn chạy | Đạt trên một máy: tắt B2 giữa chừng, 2000/2000 request thành công (ca T5, 29/12) |
+| 5 | GUI quản trị và GUI client | GUI chạy 1 máy và nhiều máy | Làm sớm: GUI quản trị và GUI client đã có; chưa thử nhiều máy |
+| 6 | Stress test, đo 2 mức tải × 2 thuật toán, test lỗi | CSV số liệu | Đã đo T1–T4 bằng `ECHO`, T1, T3, T5 bằng `DELAY`; còn T2, T4, T6 bằng `DELAY` |
 | 7 | Báo cáo, slide, thử demo đủ máy | Bản nháp báo cáo | Chưa bắt đầu |
 | 8 | Video demo, sửa lỗi, rà checklist, chốt README | Nộp | Chưa bắt đầu |
 
