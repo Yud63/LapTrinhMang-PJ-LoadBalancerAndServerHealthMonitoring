@@ -99,14 +99,15 @@ dotnet run --no-build --project StressTool -- --algo RR --op ECHO --clients 5 --
 
 `--algo` chỉ là nhãn ghi vào kết quả. Thuật toán thật chọn trên giao diện Load Balancer, nên hai bên phải khớp nhau. Các ca test: [Extra/docs/05-KE-HOACH-TEST.md](Extra/docs/05-KE-HOACH-TEST.md).
 
-### Lưu ý ở bản hiện tại
+### 5. Chạy trên nhiều máy
 
-- Backend mới xử lý `ECHO`; `COMPUTE`, `DELAY`, `INFO` đang làm.
-- Load Balancer mới nhận client trên cùng máy (`127.0.0.1`).
+Load Balancer và Backend nhận kết nối từ máy khác trong cùng mạng LAN. Cần sửa IP trong file `*.local.json` và mở cổng tường lửa Windows. Các bước: [Extra/docs/06-CHAY-THU-NHIEU-MAY.md](Extra/docs/06-CHAY-THU-NHIEU-MAY.md).
 
 ## Kiểm thử
 
-> Cập nhật: kịch bản test, kết quả, bằng chứng trong `Extra/test-evidence/`.
+- Test tự động: `dotnet test LoadBalancer.slnx` trong thư mục `Code`.
+- Các ca stress test và bảng kết quả: [Extra/docs/05-KE-HOACH-TEST.md](Extra/docs/05-KE-HOACH-TEST.md).
+- Ảnh, CSV và kết quả thử gửi dữ liệu sai: [Extra/test-evidence/](Extra/test-evidence/).
 
 ## Video demo
 
