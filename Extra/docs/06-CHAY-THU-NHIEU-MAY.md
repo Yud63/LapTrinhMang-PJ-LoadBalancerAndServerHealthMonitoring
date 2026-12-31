@@ -5,7 +5,7 @@ Máy A chạy Load Balancer. Máy B chạy Backend, sau đó chạy Client. Hai 
 | Giai đoạn | Nội dung | Điều kiện |
 |---|---|---|
 | 1 | Backend ở máy B, Load Balancer và Client ở máy A | Làm được với bản hiện tại |
-| 2 | Client ở máy B, Load Balancer ở máy A | Chờ Load Balancer nghe mọi địa chỉ; bản hiện tại chỉ nghe `127.0.0.1` |
+| 2 | Client ở máy B, Load Balancer ở máy A | Giai đoạn 1 đã đạt; cổng 5000 ở máy A đã mở |
 
 Các lệnh chạy trong thư mục `Code`, trừ khi có ghi khác.
 
@@ -70,7 +70,7 @@ Log nằm trong thư mục `logs`, Git bỏ qua thư mục này. Cần dẫn ch�
 | `TcpTestSucceeded : False` | Đúng IP chưa, Backend đang chạy chưa, tường lửa đã mở chưa, mạng có đang là Public không |
 | Hai máy cùng Wi-Fi nhưng không thấy nhau | Wi-Fi trường có thể chặn máy với máy; dùng hotspot điện thoại |
 | Backend ở máy B luôn `DOWN` | `host` trong `lb.local.json` ở máy A |
-| Client ở máy B không kết nối được | Load Balancer còn chỉ nghe `127.0.0.1` |
+| Client ở máy B không kết nối được | `lbHost` trong `client.local.json` ở máy B, tường lửa cổng 5000 ở máy A, máy A đã kéo `main` mới nhất chưa |
 
 Thử xong, xóa hai luật tường lửa:
 
